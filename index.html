@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>월간 근태 보고 캘린더</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--primary:#2563eb;--red:#ef4444;--green:#16a34a;--orange:#f97316;--purple:#8b5cf6;--gray:#64748b}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Apple SD Gothic Neo,Malgun Gothic,system-ui,sans-serif;color:var(--text)}.wrap{max-width:1180px;margin:0 auto;padding:22px}.top{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}.title h1{font-size:24px;margin:0 0 6px}.title p{margin:0;color:var(--muted);font-size:14px}.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(15,23,42,.06)}.controls{display:flex;gap:10px;flex-wrap:wrap;padding:14px}.controls input,.controls select,.controls button,.modal input,.modal select,.modal textarea{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;background:white}.controls button,.btn{cursor:pointer;border:0;background:var(--primary);color:white;font-weight:700}.btn.sub{background:#111827}.btn.light{background:#e5e7eb;color:#111827}.btn.danger{background:var(--red)}.layout{display:grid;grid-template-columns:1fr 360px;gap:16px}.calendar{padding:14px}.cal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}.dow{text-align:center;color:var(--muted);font-size:13px;font-weight:700;padding:8px}.dow:first-child{color:var(--red)}.dow:last-child{color:var(--primary)}.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{min-height:116px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;position:relative}.day:hover{outline:2px solid #bfdbfe}.day.off{background:#f8fafc;color:#94a3b8}.num{font-weight:800;font-size:13px}.badges{display:flex;flex-direction:column;gap:4px;margin-top:6px}.badge{font-size:11px;border-radius:999px;padding:3px 6px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.연차{background:var(--green)}.반차{background:var(--primary)}.시간차{background:#0ea5e9}.무급휴가{background:var(--orange)}.결근{background:var(--red)}.추가근무{background:var(--purple)}.예비군{background:var(--gray)}.계약만료{background:#334155}.side{display:flex;flex-direction:column;gap:16px}.box{padding:16px}.box h2{margin:0 0 10px;font-size:17px}.people{display:flex;gap:8px;margin-bottom:8px}.people input{flex:1}.chip{display:inline-flex;align-items:center;gap:6px;margin:4px;padding:7px 9px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:13px}.chip button{border:0;background:transparent;cursor:pointer;color:#ef4444}.report{width:100%;height:250px;border:1px solid var(--line);border-radius:12px;padding:12px;resize:vertical;line-height:1.55;font-size:14px}.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10;align-items:center;justify-content:center;padding:20px}.modal{width:min(520px,100%);background:white;border-radius:18px;padding:18px}.modal h3{margin:0 0 12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.full{grid-column:1/-1}.events{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.event-item{display:flex;justify-content:space-between;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px;margin-top:6px;font-size:13px}.hint{font-size:12px;color:var(--muted);line-height:1.5}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:999px;display:none;z-index:20;font-size:14px}.saveBtn{padding:10px 0 !important;font-size:15px !important;}@media(max-width:900px){.layout{grid-template-columns:1fr}.day{min-height:90px}.top{align-items:flex-start;flex-direction:column}.side{grid-row:1}.wrap{padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="title"><h1>월간 근태 보고 캘린더</h1><p>날짜 클릭 → 인원/구분 입력 → 저장 → 카톡 보고문 복사</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sub" onclick="downloadBackup()">백업 저장</button><button class="btn light" onclick="document.getElementById('backupInput').click()">백업 불러오기</button><input type="file" id="backupInput" accept="application/json,.json" style="display:none" onchange="importBackup(event)"></div>
+  </div>
+  <div class="panel controls">
+    <button class="btn light" onclick="moveMonth(-1)">◀ 이전달</button>
+    <input type="month" id="monthPicker" onchange="render()" />
+    <button class="btn light" onclick="moveMonth(1)">다음달 ▶</button>
+    <select id="normalMode" onchange="renderReport()"><option value="weekday">평일 기준 근무</option><option value="all">전체 날짜 기준 근무</option></select>
+    <select id="reportStyle" onchange="renderReport()"><option value="kakao">카톡용: 인원별 한 줄 공백</option><option value="mail">메일용: 공백 없이 붙임</option></select>
+    <button class="btn" onclick="openModal()">근태 추가</button>
+  </div>
+  <div class="layout">
+    <div class="panel calendar">
+      <div class="cal-head"><div class="dow">일</div><div class="dow">월</div><div class="dow">화</div><div class="dow">수</div><div class="dow">목</div><div class="dow">금</div><div class="dow">토</div></div>
+      <div class="grid" id="calendar"></div>
+    </div>
+    <div class="side">
+      <div class="panel box">
+        <h2>인원 관리</h2>
+        <div class="people"><input id="personInput" placeholder="예: 소나" onkeydown="if(event.key==='Enter')addPerson()"><button class="btn" onclick="addPerson()">추가</button></div>
+        <div id="personList"></div>
+        <p class="hint">기본 인원: 소나, 선혁, 태웅. 브라우저에 자동 저장됩니다.</p>
+      </div>
+      <div class="panel box">
+        <h2>카톡 보고문</h2>
+        <textarea id="report" class="report"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn" onclick="copyReport()">카톡용 복사</button>
+          <button class="btn light" onclick="downloadTxt()">TXT 저장</button>
+          <button class="btn danger" onclick="clearMonth()">이번 달 초기화</button>
+        </div>
+        <p class="hint">복사 후 카카오톡에 그대로 붙여넣으면 됩니다.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="modalBg" onclick="if(event.target.id==='modalBg')closeModal()">
+  <div class="modal">
+    <h3 id="modalTitle">근태 입력</h3>
+    <div class="row">
+      <input type="date" id="dateInput"><input type="date" id="endDateInput" title="종료일(범위 입력)"><select id="personSelect"></select>
+      <select id="typeInput"><option>연차</option><option>반차</option><option>시간차</option><option>무급휴가</option><option>결근</option><option>추가근무</option><option>예비군</option><option>계약만료</option></select>
+      <input id="memoInput" placeholder="메모 선택사항">
+      <p class="hint full">시작일과 종료일을 다르게 입력하면 해당 기간 전체에 한 번에 반영됩니다. 예: 22~25일 예비군</p>
+      <button class="btn full saveBtn" onclick="saveEvent()">저장</button>
+    </div>
+    <div class="events" id="dayEvents"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn light" onclick="closeModal()">닫기</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='attendance_report_v1';
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{people:['소나','선혁','태웅'],events:[]};
+const today=new Date(); document.getElementById('monthPicker').value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function ym(){return document.getElementById('monthPicker').value;}
+function monthLabel(){const [y,m]=ym().split('-');return `${Number(m)}월`;}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',1600)}
+function render(){renderPeople();renderCalendar();renderReport();}
+function renderPeople(){document.getElementById('personList').innerHTML=state.people.map(p=>`<span class="chip">${p}<button onclick="removePerson('${p}')">×</button></span>`).join('');document.getElementById('personSelect').innerHTML=state.people.map(p=>`<option>${p}</option>`).join('')}
+function addPerson(){const input=document.getElementById('personInput');const p=input.value.trim();if(!p||state.people.includes(p))return;state.people.push(p);input.value='';save();render();}
+function removePerson(p){if(!confirm(`${p} 삭제할까요? 기존 기록은 남습니다.`))return;state.people=state.people.filter(x=>x!==p);save();render();}
+function moveMonth(n){const [y,m]=ym().split('-').map(Number);const d=new Date(y,m-1+n,1);document.getElementById('monthPicker').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;render();}
+function renderCalendar(){const cal=document.getElementById('calendar');cal.innerHTML='';const [y,m]=ym().split('-').map(Number);const first=new Date(y,m-1,1);const last=new Date(y,m,0);for(let i=0;i<first.getDay();i++)cal.appendChild(dayEl('',true));for(let d=1;d<=last.getDate();d++){const date=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;cal.appendChild(dayEl(date,false));}}
+function dayEl(date,off){const div=document.createElement('div');div.className='day'+(off?' off':'');if(off)return div;const d=new Date(date+'T00:00:00');const evs=state.events.filter(e=>e.date===date);div.onclick=()=>openModal(date);div.innerHTML=`<div class="num">${d.getDate()}</div><div class="badges">${evs.map(e=>`<div class="badge ${e.type}">${e.person} ${e.type}</div>`).join('')}</div>`;return div;}
+function openModal(date){document.getElementById('modalBg').style.display='flex';const target=date||`${ym()}-01`;document.getElementById('dateInput').value=target;document.getElementById('endDateInput').value=target;document.getElementById('memoInput').value='';renderPeople();renderDayEvents();}
+function closeModal(){document.getElementById('modalBg').style.display='none';}
+document.getElementById('dateInput').addEventListener('change',()=>{const s=document.getElementById('dateInput').value;const e=document.getElementById('endDateInput');if(!e.value||e.value<s)e.value=s;renderDayEvents();});
+document.getElementById('endDateInput').addEventListener('change',renderDayEvents);
+function saveEvent(){
+  const start=document.getElementById('dateInput').value;
+  let end=document.getElementById('endDateInput').value||start;
+  const person=document.getElementById('personSelect').value,type=document.getElementById('typeInput').value,memo=document.getElementById('memoInput').value.trim();
+  if(!start||!person)return;
+  if(end<start) end=start;
+  const dates=datesBetween(start,end);
+  dates.forEach(date=>state.events.push({id:Date.now()+Math.random(),date,person,type,memo}));
+  save();render();renderDayEvents();toast(dates.length>1?`${dates.length}일치 저장 완료`:'저장 완료');
+}
+function renderDayEvents(){const date=document.getElementById('dateInput').value;const end=document.getElementById('endDateInput').value;document.getElementById('modalTitle').textContent=date?(end&&end!==date?`${date} ~ ${end} 근태 입력`:`${date} 근태 입력`):'근태 입력';const evs=state.events.filter(e=>e.date===date);document.getElementById('dayEvents').innerHTML=evs.length?evs.map(e=>`<div class="event-item"><span>${e.person} · ${e.type}${e.memo?' · '+e.memo:''}</span><button onclick="deleteEvent(${e.id})">삭제</button></div>`).join(''):'<p class="hint">시작일 기준 기록 없음</p>';}
+function deleteEvent(id){state.events=state.events.filter(e=>e.id!==id);save();render();renderDayEvents();}
+function renderReport(){
+  const [y,m]=ym().split('-').map(Number);
+  const monthEvents=state.events.filter(e=>e.date.startsWith(ym())).sort((a,b)=>a.date.localeCompare(b.date));
+  const typeOrder=['연차','반차','시간차','무급휴가','결근','추가근무','예비군','계약만료'];
+  const lines=state.people.map(p=>{
+    const evs=monthEvents.filter(e=>e.person===p);
+    if(!evs.length){
+      const base=document.getElementById('normalMode').value==='weekday' ? `${m}월 평일 모두 근무` : `${m}월 전체 날짜 특이사항 없음`;
+      return `- ${p} : ${base}(무급휴가·결근·추가근무 없음)`;
+    }
+    const byType={};
+    evs.forEach(e=>{(byType[e.type]||(byType[e.type]=[])).push(Number(e.date.slice(8,10)))});
+    const parts=typeOrder.filter(t=>byType[t]).map(t=>`${m}월 ${formatDays(byType[t])}일 ${typePhrase(t)}`);
+    const noBad=['무급휴가','결근','추가근무'].filter(t=>!byType[t]);
+    const tail=noBad.length?`(${noBad.join('·')} 없음)`:'';
+    return `- ${p} : ${parts.join(', ')}${tail?`, ${tail}`:''}`;
+  });
+  const joiner=document.getElementById('reportStyle').value==='kakao'?'\n\n':'\n';
+  document.getElementById('report').value=lines.join(joiner);
+}
+function typePhrase(t){
+  if(t==='결근') return '결근';
+  if(t==='추가근무') return '추가근무';
+  if(t==='예비군') return '예비군 참석';
+  if(t==='계약만료') return '계약만료';
+  return `${t} 사용`;
+}
+function datesBetween(start,end){const out=[];const d=new Date(start+'T00:00:00');const last=new Date(end+'T00:00:00');while(d<=last){out.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);d.setDate(d.getDate()+1)}return out}
+function formatDays(arr){arr=[...new Set(arr)].sort((a,b)=>a-b);let out=[],s=arr[0],prev=arr[0];for(let i=1;i<=arr.length;i++){if(arr[i]===prev+1){prev=arr[i];continue}out.push(s===prev?`${s}`:`${s}~${prev}`);s=prev=arr[i]}return out.join(', ')}
+async function copyReport(){await navigator.clipboard.writeText(document.getElementById('report').value);toast('복사 완료');}
+function downloadTxt(){downloadFile(`${ym()}_근태보고.txt`,document.getElementById('report').value)}
+function downloadBackup(){downloadFile(`근태보고_백업_${ym()}.json`,JSON.stringify(state,null,2))}
+function importBackup(event){
+  const file=event.target.files&&event.target.files[0];
+  event.target.value='';
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      if(!data||!Array.isArray(data.people)||!Array.isArray(data.events)) throw new Error('invalid');
+      const cleanPeople=[...new Set(data.people.map(x=>String(x).trim()).filter(Boolean))];
+      const cleanEvents=data.events.filter(e=>e&&e.date&&e.person&&e.type).map(e=>({
+        id:e.id||Date.now()+Math.random(),
+        date:String(e.date),
+        person:String(e.person),
+        type:String(e.type),
+        memo:e.memo?String(e.memo):''
+      }));
+      if(!cleanPeople.length) throw new Error('no people');
+      if(!confirm('백업 파일 내용으로 현재 데이터를 덮어쓸까요?')) return;
+      state={people:cleanPeople,events:cleanEvents};
+      save();
+      render();
+      toast('백업 불러오기 완료');
+    }catch(err){
+      alert('백업 파일 형식이 맞지 않습니다. 근태보고_백업.json 파일을 선택해 주세요.');
+    }
+  };
+  reader.readAsText(file,'utf-8');
+}
+function downloadFile(name,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function clearMonth(){if(!confirm(`${ym()} 기록을 모두 삭제할까요?`))return;state.events=state.events.filter(e=>!e.date.startsWith(ym()));save();render();}
+render();
+</script>
+</body>
+</html>
